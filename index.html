@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"/>
+<meta http-equiv="Pragma" content="no-cache"/>
+<meta http-equiv="Expires" content="0"/>
+<title>IPL Fantasy League 2 · 2026</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@300;400;500;600;700&display=swap');
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#0a0a14;color:#f0ece4;font-family:'Barlow Condensed',sans-serif;font-size:16px;min-height:100vh}
+  ::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:#111}::-webkit-scrollbar-thumb{background:#7bff9e;border-radius:3px}
+  table{width:100%;border-collapse:collapse}
+  th{padding:10px 16px;text-align:left;color:#7bff9e;font-family:'Bebas Neue',sans-serif;font-size:15px;letter-spacing:1px;white-space:nowrap;background:#111120;border-bottom:2px solid #7bff9e}
+  td{padding:10px 16px;border-bottom:1px solid #1a1a2a}
+  tr:hover td{background:#181828}
+  .tab-btn{padding:13px 24px;border:none;background:transparent;font-family:'Bebas Neue',sans-serif;font-size:17px;letter-spacing:2px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;color:#666;transition:all .2s}
+  .tab-btn.active{color:#7bff9e;border-bottom:2px solid #7bff9e}
+  .dot{width:8px;height:8px;border-radius:50%;display:inline-block;animation:pulse 2s infinite}
+  .green{background:#7bff9e;box-shadow:0 0 6px #7bff9e}.yellow{background:#f5a623;box-shadow:0 0 6px #f5a623}.red{background:#ff4a4a;box-shadow:0 0 6px #ff4a4a}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+  .sync-bar{background:#0d1a0d;border:1px solid #1a3a1a;border-radius:8px;padding:10px 16px;margin-bottom:20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:13px}
+  .badge{display:inline-flex;align-items:center;justify-content:center;border-radius:4px;font-size:11px;font-weight:700;letter-spacing:1px;padding:2px 6px;text-transform:uppercase}
+  .modal-bg{position:fixed;inset:0;background:#000a;z-index:100;display:flex;align-items:center;justify-content:center}
+  .modal{background:#111120;border:2px solid #7bff9e;border-radius:12px;padding:28px;max-width:380px;width:90%}
+  input{background:#161624;color:#f0ece4;border:1px solid #2a2a3d;border-radius:6px;padding:8px 12px;font-family:'Barlow Condensed',sans-serif;font-size:15px;outline:none;width:100%}
+  input:focus{border-color:#7bff9e}
+  button{cursor:pointer;font-family:'Barlow Condensed',sans-serif;font-weight:600;border:none;transition:all .15s}
+  .btn-gold{background:#7bff9e;color:#000;border-radius:6px;padding:9px 18px;font-size:14px;font-weight:700}
+  .btn-dark{background:#2a2a3d;color:#aaa;border-radius:6px;padding:9px 18px;font-size:14px}
+  .btn-red{background:#3a1a1a;color:#ff7b7b;border:1px solid #5a2a2a;border-radius:6px;padding:9px 18px;font-size:14px;font-weight:700}
+  #loading{position:fixed;inset:0;background:#0a0a14;z-index:999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px}
+  .spinner{width:40px;height:40px;border:3px solid #1e1e30;border-top:3px solid #7bff9e;border-radius:50%;animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .disc-row{display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid #1e1e30;font-size:13px}
+  .disc-name{flex:1;font-weight:700;color:#fff;font-size:13px}
+  .disc-val{padding:2px 7px;border-radius:4px;font-size:11px;font-weight:700}
+  .disc-cricapi{background:#1a1a2e;color:#aaa}
+  .disc-cricbuzz{background:#1a3a1a;color:#7bff9e}
+  @media(max-width:640px){
+    .hide-mobile{display:none !important}
+    td.pts-col{font-size:14px !important}
+    .tab-btn{padding:10px 16px !important;font-size:14px !important;letter-spacing:1px !important}
+    .header-badges{display:none !important}
+    .sync-bar{font-size:12px !important}
+  }
+</style>
+</head>
+<body>
+
+<div id="loading">
+  <div class="spinner"></div>
+  <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:#7bff9e;letter-spacing:3px">LOADING IPL FANTASY 2…</div>
+</div>
+
+<div class="modal-bg" id="renameModal" style="display:none" onclick="if(event.target===this)closeRename()">
+  <div class="modal">
+    <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:#7bff9e;letter-spacing:2px;margin-bottom:16px">✏️ RENAME TEAM</div>
+    <input id="renameInput" placeholder="New team name…" style="margin-bottom:14px"/>
+    <div style="display:flex;gap:10px">
+      <button class="btn-gold" onclick="confirmRename()" style="flex:1">SAVE</button>
+      <button class="btn-dark" onclick="closeRename()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="discModal" style="display:none">
+  <div class="modal" style="max-width:500px;max-height:85vh;display:flex;flex-direction:column">
+    <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;color:#7bff9e;letter-spacing:2px;margin-bottom:4px">⚠️ CRICBUZZ DATA MISMATCH</div>
+    <div style="font-size:12px;color:#888;margin-bottom:12px">Cricbuzz found different stats vs CricAPI. Corrections already saved.</div>
+    <div id="discContent" style="overflow-y:auto;flex:1;margin-bottom:14px"></div>
+    <div style="display:flex;gap:10px;flex-shrink:0">
+      <button class="btn-gold" onclick="closeDiscModal()" style="flex:1">✅ OK, LOOKS CORRECT</button>
+      <button class="btn-red" onclick="revertDisc()">↩ REVERT ALL</button>
+    </div>
+  </div>
+</div>
+
+<div id="app" style="display:none">
+  <div style="background:linear-gradient(135deg,#0a1a1a,#0a0a14 60%);border-bottom:2px solid #7bff9e;padding:14px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+    <div style="font-size:32px">🏏</div>
+    <div>
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:clamp(18px,4vw,28px);letter-spacing:2px;color:#7bff9e;line-height:1">IPL FANTASY LEAGUE 2 · 2026</div>
+      <div style="font-size:11px;color:#888;letter-spacing:2px;text-transform:uppercase">From Match 47 onwards · <span style="color:#7bff9e">v1</span></div>
+    </div>
+    <div class="header-badges" style="margin-left:auto;display:flex;gap:8px;font-size:11px;flex-wrap:wrap;align-items:center">
+      <span style="background:#1a1a2e;border:1px solid #2a2a3d;border-radius:4px;padding:3px 8px">Run=<b style="color:#7bff9e">100</b></span>
+      <span style="background:#1a1a2e;border:1px solid #2a2a3d;border-radius:4px;padding:3px 8px">Wkt=<b style="color:#7bff9e">2000</b></span>
+      <span style="background:#1a1a2e;border:1px solid #2a2a3d;border-radius:4px;padding:3px 8px">Catch=<b style="color:#7bff9e">250</b></span>
+      <span style="background:#1a1a2e;border:1px solid #2a2a3d;border-radius:4px;padding:3px 8px">C=<b style="color:#FFD700">2×</b> VC=<b style="color:#C0C0C0">1.5×</b></span>
+    </div>
+  </div>
+
+  <div style="display:flex;border-bottom:1px solid #1e1e30;background:#0d0d1a">
+    <button class="tab-btn active" onclick="switchTab(0,this)">🏆 Team Standings</button>
+    <button class="tab-btn" onclick="switchTab(1,this)">👤 Player Rankings</button>
+  </div>
+
+  <div style="padding:12px 8px">
+    <div class="sync-bar">
+      <div id="syncDot" class="dot yellow"></div>
+      <div id="syncStatus" style="color:#aaa;flex:1">Loading IPL 2026 season stats…</div>
+      <button onclick="doSync(true)" style="background:#1a3a1a;border:1px solid #2a5a2a;color:#7bff9e;border-radius:6px;padding:5px 14px;font-size:12px;font-weight:700">↻ REFRESH</button>
+    </div>
+
+    <div id="tab0"><div id="teamBoard"></div></div>
+
+    <div id="tab1" style="display:none">
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr>
+            <th>#</th><th>Player</th><th>Fantasy Team</th><th class="hide-mobile">IPL Team</th><th class="hide-mobile">Runs</th><th class="hide-mobile">Wickets</th><th class="hide-mobile">Catches</th><th>Pts</th>
+          </tr></thead>
+          <tbody id="playerBoard"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getDatabase,ref,onValue,set,update,get,remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+// ═══════════════════════════════════════════════════════════════════════════
+// LEAGUE CONFIG
+// ═══════════════════════════════════════════════════════════════════════════
+const LEAGUE_ID    = 'league2';
+const DB_BASE      = `leagues/${LEAGUE_ID}`;
+const MIN_MATCH_TS = new Date('2026-05-04T00:00:00Z').getTime(); // May 4, 2026 = MI vs LSG (Match 47)
+const path = (key) => `${DB_BASE}/${key}`;
+// ═══════════════════════════════════════════════════════════════════════════
+
+const DB_URL      = 'https://ipl-fantasy-55b9f-default-rtdb.firebaseio.com';
+const API_KEY     = '54fd94d9-8cf0-4321-a233-e76d4699c8b2';
+const IPL_2026_ID = '87c62aac-bc3c-4738-ab93-19da0690488f';
+const PROXY_URL   = 'https://ipl-proxy.vercel.app/api/espn';
+
+const TEAM_SHORT = {
+  'rajasthan royals':'RR','mumbai indians':'MI','chennai super kings':'CSK',
+  'kolkata knight riders':'KKR','royal challengers bengaluru':'RCB',
+  'royal challengers bangalore':'RCB','sunrisers hyderabad':'SRH',
+  'delhi capitals':'DC','punjab kings':'PBKS','gujarat titans':'GT',
+  'lucknow super giants':'LSG',
+};
+
+// ═══════════════════════════════════════════════════════════════════════════
+// TEAMS_DEF — League 2 rosters
+// ═══════════════════════════════════════════════════════════════════════════
+const TEAMS_DEF = [
+  { id:'sanan', name:"18 XI", owner:'Sanan', players:[
+    {name:'virat kohli',          ipl:'RCB',  slot:'C'},
+    {name:'philip salt',          ipl:'RCB',  slot:'N'},
+    {name:'shreyas iyer',         ipl:'PBKS', slot:'VC'},
+    {name:'dhruv jurel',          ipl:'RR',   slot:'N'},
+    {name:'sunil narine',         ipl:'KKR',  slot:'N'},
+    {name:'ravindra jadeja',      ipl:'RR',   slot:'N'},
+    {name:'krunal pandya',        ipl:'RCB',  slot:'N'},
+    {name:'rinku singh',          ipl:'KKR',  slot:'N'},
+    {name:'rashid khan',          ipl:'GT',   slot:'N'},
+    {name:'bhuvneshwar kumar',    ipl:'RCB',  slot:'N'},
+    {name:'mohsin khan',          ipl:'LSG',  slot:'N'},
+  ]},
+  { id:'rishabh', name:"BOMBOOOO 11", owner:'Rishabha', players:[
+    {name:'heinrich klaasen',     ipl:'SRH',  slot:'C'},
+    {name:'prabhsimran singh',    ipl:'PBKS', slot:'VC'},
+    {name:'devdutt padikkal',     ipl:'RCB',  slot:'N'},
+    {name:'cooper connolly',      ipl:'PBKS', slot:'N'},
+    {name:'kagiso rabada',        ipl:'GT',   slot:'N'},
+    {name:'sarfaraz khan',        ipl:'CSK',  slot:'N'},
+    {name:'jason holder',         ipl:'GT',   slot:'N'},
+    {name:'mohammed siraj',       ipl:'GT',   slot:'N'},  // "Miya Bhai"
+    {name:'prasidh krishna',      ipl:'GT',   slot:'N'},
+    {name:'prince yadav',         ipl:'LSG',  slot:'N'},
+    {name:'hardik pandya',        ipl:'MI',   slot:'N'},
+  ]},
+  { id:'kabir', name:"Kabir XI", owner:'Kabir', players:[
+    {name:'vaibhav sooryavanshi', ipl:'RR',   slot:'C'},
+    {name:'priyansh arya',        ipl:'PBKS', slot:'VC'},
+    {name:'pathum nissanka',      ipl:'DC',   slot:'N'},
+    {name:'ishan kishan',         ipl:'SRH',  slot:'N'},
+    {name:'rajat patidar',        ipl:'RCB',  slot:'N'},
+    {name:'donovan ferreira',     ipl:'RR',   slot:'N'},
+    {name:'nitish kumar reddy',   ipl:'SRH',  slot:'N'},
+    {name:'ravi bishnoi',         ipl:'RR',   slot:'N'},
+    {name:'eshan malinga',        ipl:'SRH',  slot:'N'},
+    {name:'yuzvendra chahal',     ipl:'PBKS', slot:'N'},
+    {name:'nandre burger',        ipl:'RR',   slot:'N'},
+  ]},
+  { id:'jaiveer', name:"Jaiveer Ke Joker 11", owner:'Jaiveer India', players:[
+    {name:'shubman gill',         ipl:'GT',   slot:'C'},
+    {name:'travis head',          ipl:'SRH',  slot:'VC'},
+    {name:'yashasvi jaiswal',     ipl:'RR',   slot:'N'},
+    {name:'jos buttler',          ipl:'GT',   slot:'N'},
+    {name:'ryan rickelton',       ipl:'MI',   slot:'N'},
+    {name:'cameron green',        ipl:'KKR',  slot:'N'},
+    {name:'josh hazlewood',       ipl:'RCB',  slot:'N'},
+    {name:'mitchell starc',       ipl:'DC',   slot:'N'},
+    {name:'anshul kamboj',        ipl:'CSK',  slot:'N'},
+    {name:'arshdeep singh',       ipl:'PBKS', slot:'N'},
+    {name:'allah ghazanfar',      ipl:'MI',   slot:'N'},
+  ]},
+  { id:'kartik', name:"AI 11", owner:'Kartik Kapoor', players:[
+    {name:'abhishek sharma',      ipl:'SRH',  slot:'C'},
+    {name:'kl rahul',             ipl:'DC',   slot:'N'},
+    {name:'sai sudharsan',        ipl:'GT',   slot:'VC'},
+    {name:'jofra archer',         ipl:'RR',   slot:'N'},
+    {name:'sanju samson',         ipl:'CSK',  slot:'N'},
+    {name:'tim david',            ipl:'RCB',  slot:'N'},
+    {name:'marcus stoinis',       ipl:'PBKS', slot:'N'},
+    {name:'praful hinge',         ipl:'SRH',  slot:'N'},
+    {name:'angkrish raghuvanshi', ipl:'KKR',  slot:'N'},
+    {name:'pat cummins',          ipl:'SRH',  slot:'N'},
+    {name:'washington sundar',    ipl:'GT',   slot:'N'},
+  ]},
+];
+
+const NAME_MAP = {
+  'suryakumar yadav':'suryakumar yadav','vaibhav sooryavanshi':'vaibhav sooryavanshi',
+  'philip salt':'philip salt','mohammed shami':'mohammed shami','kl rahul':'kl rahul',
+  'ravindra jadeja':'ravindra jadeja','yuzvendra chahal':'yuzvendra chahal',
+  'ruturaj gaikwad':'ruturaj gaikwad','prasidh krishna':'prasidh krishna',
+  'nuwan thushara':'nuwan thushara','varun chakaravarthy':'varun chakaravarthy',
+  'matheesha pathirana':'matheesha pathirana','jofra archer':'jofra archer',
+  'rashid khan':'rashid khan','bhuvneshwar kumar':'bhuvneshwar kumar',
+  'mohammed siraj':'mohammed siraj','nitish kumar reddy':'nitish kumar reddy',
+  'josh hazlewood':'josh hazlewood',
+};
+const MERGE_KEYS = {
+  'philip salt':         ['philip salt','phil salt'],
+  'nitish kumar reddy':  ['nitish kumar reddy','nitish reddy'],
+  'bhuvneshwar kumar':   ['bhuvneshwar kumar','b kumar','bhuvi'],
+  'mohammed shami':      ['mohammed shami','m shami'],
+  'mohammed siraj':      ['mohammed siraj','m siraj'],
+  'washington sundar':   ['washington sundar','w sundar'],
+  'varun chakaravarthy': ['varun chakaravarthy','varun chakravarthy'],
+  'allah ghazanfar':     ['allah ghazanfar','am ghazanfar','a ghazanfar','mohammad ghazanfar','allah mohammad ghazanfar'],
+  'angkrish raghuvanshi':['angkrish raghuvanshi','angkrish raghuwanshi','angkrish'],
+  'prabhsimran singh':   ['prabhsimran singh','prabhsimran'],
+  'pathum nissanka':     ['pathum nissanka','p nissanka'],
+};
+
+function findStats(playerName){
+  const pn=playerName.toLowerCase().trim();
+  const keys=MERGE_KEYS[pn]||[NAME_MAP[pn]||pn];
+  const merged={runs:0,wickets:0,catches:0};
+  for(const k of keys){ const s=stats[k]; if(s){merged.runs+=s.runs||0;merged.wickets+=s.wickets||0;merged.catches+=s.catches||0;} }
+  return merged;
+}
+
+let DB, stats={}, teamNames={}, renamingId=null;
+let lastDiscrepancies = [];
+
+function calcRaw(p){ const s=findStats(p.name); return s.runs*100+s.wickets*2000+s.catches*250; }
+function calcPts(p){ const raw=calcRaw(p); return p.slot==='C'?raw*2:p.slot==='VC'?raw*1.5:raw; }
+function teamTotal(team){ return team.players.reduce((s,p)=>s+calcPts(p),0); }
+function fmt(n){ return Math.round(n).toLocaleString(); }
+function medal(i){ return i===0?'🥇':i===1?'🥈':i===2?'🥉':`${i+1}`; }
+function rankColor(i){ return i===0?'#FFD700':i===1?'#C0C0C0':i===2?'#cd7f32':'#aaa'; }
+
+async function boot(){
+  try{
+    const app=initializeApp({databaseURL:DB_URL},'ipl');
+    DB=getDatabase(app);
+    onValue(ref(DB,path('stats')),s=>{ stats=s.val()||{}; render(); });
+    onValue(ref(DB,path('teamNames')),s=>{ teamNames=s.val()||{}; render(); });
+    document.getElementById('loading').style.display='none';
+    document.getElementById('app').style.display='block';
+    const metaSnap=await get(ref(DB,path('lastSync')));
+    const ls=metaSnap.val()||0;
+    if(ls){ setStatus('green','Last synced: '+new Date(ls).toLocaleTimeString()+' · Click ↻ REFRESH to update'); }
+    else{ setStatus('yellow','First time? Run seedHistoricalMatches() in console once, then click ↻ REFRESH'); }
+  }catch(e){ console.error(e); document.getElementById('syncStatus').textContent='Firebase error: '+e.message; }
+}
+
+function setStatus(color,text){
+  const el=document.getElementById('syncDot'); if(el) el.className='dot '+color;
+  const s=document.getElementById('syncStatus'); if(s) s.textContent=text;
+}
+
+window.wipeAll = async function(){
+  if(!confirm(`⚠️ Wipe match data for "${LEAGUE_ID}" only? Other league untouched. Continue?`)) return;
+  setStatus('yellow','Wiping…');
+  try{
+    await remove(ref(DB,path('stats')));
+    await remove(ref(DB,path('processedMatches')));
+    await remove(ref(DB,path('lastSync')));
+    setStatus('green','✅ Wiped. Run seedHistoricalMatches() then ↻ REFRESH.');
+  }catch(e){ console.error(e); setStatus('red','Wipe failed: '+e.message); }
+};
+
+window.seedHistoricalMatches = async function(){
+  if(!confirm(`Mark all IPL 2026 matches before ${new Date(MIN_MATCH_TS).toDateString()} as already processed for "${LEAGUE_ID}". Run only once. Continue?`)) return;
+  setStatus('yellow','Fetching match list to seed…');
+  try{
+    const si=await fetch(`https://api.cricapi.com/v1/series_info?id=${IPL_2026_ID}&apikey=${API_KEY}`);
+    const sid=await si.json();
+    if(sid.status==='failure') throw new Error(sid.reason);
+    const allMatches=sid.data?.matchList||[];
+    const toSeed=allMatches.filter(m=>{
+      const ts=m.dateTimeGMT?new Date(m.dateTimeGMT).getTime():0;
+      return ts>0 && ts<MIN_MATCH_TS;
+    });
+    if(!toSeed.length){ setStatus('yellow','No matches before cutoff to seed.'); return; }
+    const seedObj={};
+    toSeed.forEach(m=>seedObj[m.id]=true);
+    await update(ref(DB,path('processedMatches')),seedObj);
+    setStatus('green',`✅ Seeded ${toSeed.length} historical matches as processed.`);
+    console.log(`[${LEAGUE_ID}] Seeded ${toSeed.length} match IDs`);
+  }catch(e){ console.error(e); setStatus('red','Seed failed: '+e.message); }
+};
+
+// ── SHARED CACHE ──
+async function cacheGetScorecard(matchId){
+  try{ const s=await get(ref(DB,`sharedCache/matchScorecards/${matchId}`)); return s.val(); }catch(e){ return null; }
+}
+async function cacheSetScorecard(matchId,data){
+  try{ await set(ref(DB,`sharedCache/matchScorecards/${matchId}`),data); }catch(e){ console.warn('cache write failed:',e.message); }
+}
+async function cacheGetCricbuzzScorecard(cbId){
+  try{ const s=await get(ref(DB,`sharedCache/cricbuzzScorecards/${cbId}`)); return s.val(); }catch(e){ return null; }
+}
+async function cacheSetCricbuzzScorecard(cbId,parsed){
+  try{ await set(ref(DB,`sharedCache/cricbuzzScorecards/${cbId}`),parsed); }catch(e){}
+}
+async function cacheGetCricbuzzId(cricapiId){
+  try{ const s=await get(ref(DB,`sharedCache/cricbuzzIdMap/${cricapiId}`)); return s.val(); }catch(e){ return null; }
+}
+async function cacheSetCricbuzzId(cricapiId,cbId){
+  try{ await set(ref(DB,`sharedCache/cricbuzzIdMap/${cricapiId}`),cbId); }catch(e){}
+}
+
+async function getScorecardData(matchId){
+  const cached=await cacheGetScorecard(matchId);
+  if(cached){ console.log(`[scorecard ${matchId}] cache hit`); return {data:cached, fromCache:true}; }
+  const r=await fetch(`https://api.cricapi.com/v1/match_scorecard?id=${matchId}&apikey=${API_KEY}`);
+  const sd=await r.json();
+  if(sd.status==='failure') return {error:sd.reason||'api failure', fromCache:false};
+  if(!sd.data?.scorecard?.length) return {error:'empty scorecard', fromCache:false};
+  await cacheSetScorecard(matchId, sd.data);
+  return {data:sd.data, fromCache:false};
+}
+
+function parseCricbuzzScorecard(data){
+  const result={};
+  const add=(name,field,val)=>{
+    const n=name.toLowerCase().trim();
+    if(!result[n]) result[n]={runs:0,wickets:0,catches:0};
+    result[n][field]+=val;
+  };
+  for(const inn of (data.scorecard||[])){
+    for(const bat of (inn.batsman||[])){
+      if(!bat.name) continue;
+      add(bat.name,'runs',parseInt(bat.runs)||0);
+      const outdec=bat.outdec||'';
+      if(outdec.startsWith('c & b ')){
+        const bowler=outdec.replace('c & b ','').trim();
+        if(bowler) add(bowler,'catches',1);
+      } else {
+        const cm=outdec.match(/^c\s+(.+?)\s+b\s+/i);
+        if(cm&&cm[1].trim()) add(cm[1].trim(),'catches',1);
+      }
+    }
+    for(const bowl of (inn.bowler||[])){
+      if(!bowl.name) continue;
+      add(bowl.name,'wickets',parseInt(bowl.wickets)||0);
+    }
+  }
+  return result;
+}
+
+async function findCricbuzzMatchId(cricapiMatchId, team1Name, team2Name, matchDateMs){
+  const cached=await cacheGetCricbuzzId(cricapiMatchId);
+  if(cached) return cached;
+
+  const t1s=TEAM_SHORT[team1Name.toLowerCase()];
+  const t2s=TEAM_SHORT[team2Name.toLowerCase()];
+  if(!t1s||!t2s) return null;
+  const matchDay=new Date(parseInt(matchDateMs)).toDateString();
+
+  for(const type of ['recent','upcoming','live']){
+    try{
+      const r=await fetch(`${PROXY_URL}?type=${type}`);
+      const d=await r.json();
+      for(const tm of (d.typeMatches||[])){
+        for(const sm of (tm.seriesMatches||[])){
+          const series=sm.seriesAdWrapper;
+          if(!series?.seriesName?.includes('Indian Premier League')) continue;
+          for(const m of (series.matches||[])){
+            const mi=m.matchInfo; if(!mi) continue;
+            const mDay=new Date(parseInt(mi.startDate)).toDateString();
+            const t1=mi.team1?.teamSName, t2=mi.team2?.teamSName;
+            if(mDay===matchDay&&((t1===t1s&&t2===t2s)||(t1===t2s&&t2===t1s))){
+              await cacheSetCricbuzzId(cricapiMatchId, mi.matchId);
+              return mi.matchId;
+            }
+          }
+        }
+      }
+    }catch(e){ console.warn('Cricbuzz '+type+' lookup failed:',e.message); }
+  }
+  return null;
+}
+
+async function fetchCricbuzzStats(matchId){
+  const cached=await cacheGetCricbuzzScorecard(matchId);
+  if(cached){ console.log(`[cb scorecard ${matchId}] cache hit`); return cached; }
+  try{
+    const r=await fetch(`${PROXY_URL}?matchId=${matchId}`);
+    const d=await r.json();
+    const parsed=parseCricbuzzScorecard(d);
+    if(parsed && Object.keys(parsed).length>0) await cacheSetCricbuzzScorecard(matchId, parsed);
+    return parsed;
+  }catch(e){ console.warn('Cricbuzz scorecard fetch failed:',e.message); }
+  return null;
+}
+
+async function tryCricbuzzPrimary(m, matchLabel){
+  const matchTs=m.dateTimeGMT?new Date(m.dateTimeGMT).getTime():0;
+  if(!matchTs) return null;
+  const parts=matchLabel.split(/\s+vs\s+/i);
+  if(parts.length!==2) return null;
+  const t1=parts[0].trim(), t2=parts[1].trim();
+  const cbId=await findCricbuzzMatchId(m.id,t1,t2,matchTs);
+  if(!cbId) return null;
+  const cbStats=await fetchCricbuzzStats(cbId);
+  if(!cbStats||!Object.keys(cbStats).length) return null;
+  return { cbStats };
+}
+
+function compareStats(cricapiMatchStats, cbStats, matchName){
+  const discrepancies=[];
+  const allPlayers=[...new Set(TEAMS_DEF.flatMap(t=>t.players.map(p=>p.name.toLowerCase())))];
+  for(const playerName of allPlayers){
+    const keys=MERGE_KEYS[playerName]||[NAME_MAP[playerName]||playerName];
+    const ca={runs:0,wickets:0,catches:0};
+    const cb={runs:0,wickets:0,catches:0};
+    for(const k of keys){
+      const s=cricapiMatchStats[k]; if(s){ca.runs+=s.runs||0;ca.wickets+=s.wickets||0;ca.catches+=s.catches||0;}
+      const c=cbStats[k.toLowerCase()]; if(c){cb.runs+=c.runs||0;cb.wickets+=c.wickets||0;cb.catches+=c.catches||0;}
+    }
+    for(const field of ['runs','wickets','catches']){
+      if(cb[field]>ca[field]){
+        discrepancies.push({matchName,player:playerName,field,cricapi:ca[field],cricbuzz:cb[field]});
+      }
+    }
+  }
+  return discrepancies;
+}
+
+window.closeDiscModal=function(){ document.getElementById('discModal').style.display='none'; };
+window.revertDisc=async function(){
+  if(!lastDiscrepancies.length){ closeDiscModal(); return; }
+  setStatus('yellow','Reverting Cricbuzz corrections…');
+  for(const d of lastDiscrepancies){
+    const key=NAME_MAP[d.player]||d.player;
+    const current=stats[key]||{runs:0,wickets:0,catches:0};
+    const diff=d.cricbuzz-d.cricapi;
+    current[d.field]=Math.max(0,(current[d.field]||0)-diff);
+    await fetch(`${DB_URL}/${path('stats')}/${encodeURIComponent(key)}.json`,{ method:'PATCH', body:JSON.stringify(current) });
+  }
+  setStatus('green','↩ Reverted · '+new Date().toLocaleTimeString());
+  closeDiscModal();
+};
+
+function showDiscrepancyPopup(discrepancies){
+  if(!discrepancies.length) return;
+  lastDiscrepancies=discrepancies;
+  const fieldIcon={runs:'🏏',wickets:'🎯',catches:'🤲'};
+  let html=''; let lastMatch='';
+  discrepancies.forEach((d)=>{
+    if(d.matchName!==lastMatch){
+      lastMatch=d.matchName;
+      html+=`<div style="font-family:'Bebas Neue',sans-serif;font-size:13px;color:#7bff9e;letter-spacing:1px;margin:10px 0 4px;padding-top:4px">${d.matchName}</div>`;
+    }
+    const dn=d.player.split(' ').map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');
+    html+=`<div class="disc-row">
+      <span class="disc-name">${dn}</span>
+      <span style="font-size:14px">${fieldIcon[d.field]}</span>
+      <span class="disc-val disc-cricapi">CricAPI: ${d.cricapi}</span>
+      <span style="color:#555;font-size:11px">→</span>
+      <span class="disc-val disc-cricbuzz">Cricbuzz: ${d.cricbuzz}</span>
+    </div>`;
+  });
+  document.getElementById('discContent').innerHTML=html;
+  document.getElementById('discModal').style.display='flex';
+}
+
+window.doSync=async function(){
+  setStatus('yellow','Checking for new IPL 2026 matches…');
+  try{
+    const si=await fetch(`https://api.cricapi.com/v1/series_info?id=${IPL_2026_ID}&apikey=${API_KEY}`);
+    const sid=await si.json();
+    if(sid.status==='failure') throw new Error(sid.reason||'API limit reached');
+
+    const completed=(sid.data?.matchList||[]).filter(m=>{
+      if(!m.matchEnded) return false;
+      const ts=m.dateTimeGMT?new Date(m.dateTimeGMT).getTime():0;
+      return ts>=MIN_MATCH_TS;
+    });
+    if(!completed.length){ setStatus('yellow',`No completed matches yet from ${new Date(MIN_MATCH_TS).toLocaleDateString()} onwards`); return; }
+
+    const processedSnap=await get(ref(DB,path('processedMatches')));
+    const processed=processedSnap.val()||{};
+    const hasProcessedHistory=Object.keys(processed).length>0;
+
+    const newMatches=completed.filter(m=>!processed[m.id]);
+    if(!newMatches.length){
+      setStatus('green',`✅ Already up to date · ${completed.length} matches cached · ${new Date().toLocaleTimeString()}`);
+      return;
+    }
+
+    setStatus('yellow',`${newMatches.length} new match(es) found · fetching scorecards…`);
+
+    const aggRuns={},aggWkts={},aggCatch={},aggTeam={};
+    if(hasProcessedHistory){
+      const existingSnap=await get(ref(DB,path('stats')));
+      const existing=existingSnap.val()||{};
+      for(const [k,v] of Object.entries(existing)){
+        aggRuns[k]=v.runs||0; aggWkts[k]=v.wickets||0; aggCatch[k]=v.catches||0;
+        if(v.team) aggTeam[k]=v.team;
+      }
+    }
+
+    const newProcessed={...processed};
+    const allDiscrepancies=[];
+    const failedMatches=[];
+    const pendingMatches=[];
+    const cricbuzzPrimaryMatches=[];
+    let processedCount=0; let cacheHits=0;
+
+    for(let i=0;i<newMatches.length;i++){
+      const m=newMatches[i];
+      const matchLabel=m.name?.split(',')[0]||'Match';
+      setStatus('yellow',`Match ${i+1}/${newMatches.length}: ${matchLabel}…`);
+
+      try{
+        await new Promise(r=>setTimeout(r,200));
+        const result=await getScorecardData(m.id);
+
+        if(result.error){
+          const reason=result.error.toLowerCase();
+          if(reason.includes('not found')){
+            console.log(`[${matchLabel}] CricAPI lag, trying Cricbuzz primary…`);
+            setStatus('yellow',`${matchLabel}: CricAPI lag, fetching from Cricbuzz…`);
+            const cbResult=await tryCricbuzzPrimary(m, matchLabel);
+            if(cbResult){
+              const {cbStats}=cbResult;
+              for(const [name,s] of Object.entries(cbStats)){
+                aggRuns[name]=(aggRuns[name]||0)+(s.runs||0);
+                aggWkts[name]=(aggWkts[name]||0)+(s.wickets||0);
+                aggCatch[name]=(aggCatch[name]||0)+(s.catches||0);
+              }
+              newProcessed[m.id]=true; processedCount++;
+              cricbuzzPrimaryMatches.push(matchLabel);
+              continue;
+            }
+            pendingMatches.push(matchLabel); continue;
+          }
+          throw new Error(result.error);
+        }
+
+        if(result.fromCache) cacheHits++;
+        const scorecardData=result.data;
+        const matchRuns={},matchWkts={},matchCatch={};
+
+        for(const inn of scorecardData.scorecard){
+          const batTeam=(inn.batTeamDetails?.batTeamShortName||inn.batTeamName||'').toUpperCase();
+          for(const bat of (inn.batting||[])){
+            const n=(bat.batsman?.name||bat.name||'').toLowerCase(); if(!n) continue;
+            const r=parseInt(bat.r)||0;
+            aggRuns[n]=(aggRuns[n]||0)+r; matchRuns[n]=(matchRuns[n]||0)+r;
+            if(batTeam) aggTeam[n]=batTeam;
+            const dis=bat['dismissal-text']||bat.dismissal||'';
+            const cm=dis.match(/^c\s+(.+?)\s+b\s+/i);
+            if(cm){ const cat=cm[1].trim().toLowerCase(); aggCatch[cat]=(aggCatch[cat]||0)+1; matchCatch[cat]=(matchCatch[cat]||0)+1; }
+          }
+          const bowlTeam=(inn.bowlTeamDetails?.bowlTeamShortName||inn.bowlTeamName||'').toUpperCase();
+          for(const bowl of (inn.bowling||[])){
+            const n=(bowl.bowler?.name||bowl.name||'').toLowerCase(); if(!n) continue;
+            const w=parseInt(bowl.w)||0;
+            aggWkts[n]=(aggWkts[n]||0)+w; matchWkts[n]=(matchWkts[n]||0)+w;
+            if(bowlTeam) aggTeam[n]=bowlTeam;
+          }
+        }
+
+        newProcessed[m.id]=true; processedCount++;
+
+        const matchTs=m.dateTimeGMT?new Date(m.dateTimeGMT).getTime():0;
+        const isRecent=matchTs>0&&(Date.now()-matchTs)<14*24*60*60*1000;
+        if(isRecent) setStatus('yellow',`Verifying ${matchLabel} with Cricbuzz…`);
+        try{
+          const teams=scorecardData.teams||[];
+          const t1=teams[0]||'', t2=teams[1]||'';
+          const cbMatchId=isRecent?await findCricbuzzMatchId(m.id,t1,t2,matchTs):null;
+          if(cbMatchId){
+            const cbStats=await fetchCricbuzzStats(cbMatchId);
+            if(cbStats){
+              const cricapiMatchStats={};
+              for(const [k,v] of Object.entries(matchRuns)){ if(!cricapiMatchStats[k]) cricapiMatchStats[k]={runs:0,wickets:0,catches:0}; cricapiMatchStats[k].runs=v; }
+              for(const [k,v] of Object.entries(matchWkts)){ if(!cricapiMatchStats[k]) cricapiMatchStats[k]={runs:0,wickets:0,catches:0}; cricapiMatchStats[k].wickets=v; }
+              for(const [k,v] of Object.entries(matchCatch)){ if(!cricapiMatchStats[k]) cricapiMatchStats[k]={runs:0,wickets:0,catches:0}; cricapiMatchStats[k].catches=v; }
+              const disc=compareStats(cricapiMatchStats,cbStats,matchLabel);
+              if(disc.length){
+                for(const d of disc){
+                  const keys=MERGE_KEYS[d.player]||[NAME_MAP[d.player]||d.player];
+                  const key=keys[0];
+                  const diff=d.cricbuzz-d.cricapi;
+                  if(d.field==='runs') aggRuns[key]=(aggRuns[key]||0)+diff;
+                  else if(d.field==='wickets') aggWkts[key]=(aggWkts[key]||0)+diff;
+                  else if(d.field==='catches') aggCatch[key]=(aggCatch[key]||0)+diff;
+                }
+                allDiscrepancies.push(...disc);
+              }
+            }
+          }
+        }catch(e){ console.warn('Cricbuzz verification error:',e.message); }
+
+      }catch(e){
+        console.error(`[${matchLabel}] FAILED:`,e.message);
+        failedMatches.push({label:matchLabel,error:e.message});
+      }
+    }
+
+    const mergedStats={};
+    const allKeys=[...new Set([...Object.keys(aggRuns),...Object.keys(aggWkts),...Object.keys(aggCatch)])];
+    for(const c of allKeys){
+      mergedStats[c]={runs:aggRuns[c]||0,wickets:aggWkts[c]||0,catches:aggCatch[c]||0,team:aggTeam[c]||''};
+    }
+    await set(ref(DB,path('stats')),mergedStats);
+    await set(ref(DB,path('processedMatches')),newProcessed);
+    await set(ref(DB,path('lastSync')),Date.now());
+
+    const discMsg=allDiscrepancies.length?` · ⚠️ ${allDiscrepancies.length} Cricbuzz correction(s)`:'';
+    const cbPrimaryMsg=cricbuzzPrimaryMatches.length?` · 🟢 ${cricbuzzPrimaryMatches.length} via Cricbuzz`:'';
+    const cacheMsg=cacheHits?` · 💾 ${cacheHits} from cache`:'';
+    const time=new Date().toLocaleTimeString();
+
+    if(processedCount===0 && pendingMatches.length>0 && failedMatches.length===0){
+      setStatus('yellow',`⏳ ${pendingMatches.length} match(es) not available yet. Try shortly.`);
+    } else if(processedCount===0 && failedMatches.length>0){
+      setStatus('red',`❌ All match(es) failed: ${failedMatches.map(f=>f.label+' ('+f.error+')').join(', ')}`);
+    } else if(failedMatches.length>0 || pendingMatches.length>0){
+      const parts=[`✅ ${processedCount} synced`];
+      if(pendingMatches.length) parts.push(`⏳ ${pendingMatches.length} pending`);
+      if(failedMatches.length) parts.push(`❌ ${failedMatches.length} failed`);
+      setStatus('yellow',parts.join(' · ')+`${cbPrimaryMsg}${cacheMsg} · ${time}${discMsg}`);
+    } else {
+      setStatus('green',`✅ ${processedCount} new match(es) synced · ${completed.length} total${cbPrimaryMsg}${cacheMsg} · ${time}${discMsg}`);
+    }
+
+    if(allDiscrepancies.length) showDiscrepancyPopup(allDiscrepancies);
+
+  }catch(e){ console.error(e); setStatus('red','❌ '+e.message); }
+};
+
+window.switchTab=function(idx,btn){
+  document.getElementById('tab0').style.display=idx===0?'block':'none';
+  document.getElementById('tab1').style.display=idx===1?'block':'none';
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+};
+
+window.openRename=function(teamId){
+  renamingId=teamId;
+  const cur=teamNames[teamId]||TEAMS_DEF.find(t=>t.id===teamId)?.name||'';
+  document.getElementById('renameInput').value=cur;
+  document.getElementById('renameModal').style.display='flex';
+  setTimeout(()=>document.getElementById('renameInput').focus(),100);
+};
+window.closeRename=function(){ document.getElementById('renameModal').style.display='none'; renamingId=null; };
+window.confirmRename=function(){
+  if(!renamingId) return;
+  const val=document.getElementById('renameInput').value.trim(); if(!val) return;
+  update(ref(DB,path('teamNames')),{[renamingId]:val}); closeRename();
+};
+
+function render(){ renderTeams(); renderPlayers(); }
+
+function renderTeams(){
+  const el=document.getElementById('teamBoard');
+  const sorted=[...TEAMS_DEF].sort((a,b)=>teamTotal(b)-teamTotal(a));
+  if(!sorted.length){ el.innerHTML='<div style="text-align:center;padding:40px;color:#666">No teams configured.</div>'; return; }
+  const leader=sorted[0];
+  const strip=`<div style="background:#111120;border:1px solid #2a2a3d;border-radius:12px;overflow:hidden;margin-bottom:20px">
+    ${sorted.map((t,i)=>{
+      const name=teamNames[t.id]||t.name, total=teamTotal(t), rc=rankColor(i);
+      const pct=teamTotal(leader)>0?Math.round(total/teamTotal(leader)*100):0;
+      return `<div style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid #1a1a2a;${i===0?'background:#051c0c;':''}">
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:${rc};min-width:36px">${medal(i)}</div>
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;align-items:center;gap:6px">
+            <span style="font-family:'Bebas Neue',sans-serif;font-size:17px;color:#fff;letter-spacing:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px">${name}</span>
+            <button onclick="openRename('${t.id}')" style="background:transparent;border:none;color:#555;font-size:11px;cursor:pointer">✏️</button>
+          </div>
+          <div style="height:3px;background:#1e1e2a;border-radius:2px;margin-top:5px;overflow:hidden">
+            <div style="height:100%;width:${pct}%;background:${i===0?'#7bff9e':i===1?'#aaa':i===2?'#cd7f32':'#3a3a6a'};border-radius:2px"></div>
+          </div>
+        </div>
+        <div style="text-align:right;flex-shrink:0">
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:24px;color:${i===0?'#7bff9e':'#eee'};line-height:1">${fmt(total)}</div>
+          ${i>0?`<div style="font-size:11px;color:#888">-${fmt(teamTotal(leader)-total)}</div>`:'<div style="font-size:11px;color:#7bff9e;font-weight:700">👑 LEADER</div>'}
+        </div>
+      </div>`;
+    }).join('')}
+  </div>`;
+  const cards=`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:10px">
+    ${sorted.map((t,i)=>{
+      const name=teamNames[t.id]||t.name, total=teamTotal(t);
+      const border=i===0?'#7bff9e':i===1?'#888':i===2?'#cd7f32':'#252535';
+      const roster=t.players.map(p=>{
+        const s=findStats(p.name), pts=calcPts(p), hasPts=pts>0;
+        const slotBadge=p.slot==='C'?'<span style="background:#FFD700;color:#000;border-radius:3px;font-size:9px;font-weight:900;padding:1px 4px;margin-left:3px;vertical-align:middle">C</span>':p.slot==='VC'?'<span style="background:#aaa;color:#000;border-radius:3px;font-size:9px;font-weight:900;padding:1px 4px;margin-left:3px;vertical-align:middle">VC</span>':'';
+        return `<div style="display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid #151525">
+          <div style="flex:1;min-width:0;overflow:hidden">
+            <span style="font-size:13px;font-weight:700;color:${hasPts?'#fff':'#999'}">${p.name}</span>${slotBadge}<span style="font-size:10px;color:#666;margin-left:4px">${p.ipl}</span>
+          </div>
+          <div style="display:flex;gap:6px;font-size:11px;flex-shrink:0;white-space:nowrap">
+            ${s.runs>0?`<span style="color:#7ec8e3">🏏${s.runs}</span>`:''}
+            ${s.wickets>0?`<span style="color:#ff7b7b">🎯${s.wickets}</span>`:''}
+            ${s.catches>0?`<span style="color:#7bff9e">🤲${s.catches}</span>`:''}
+          </div>
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:14px;color:${hasPts?'#7bff9e':'#444'};min-width:44px;text-align:right">${hasPts?fmt(pts):'-'}</div>
+        </div>`;
+      }).join('');
+      return `<div style="background:#111120;border:1px solid ${border};border-radius:10px;padding:12px;${i===0?'box-shadow:0 0 16px #7bff9e18':''}">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #1e1e30">
+          <span style="font-family:'Bebas Neue',sans-serif;font-size:20px;color:${rankColor(i)}">${medal(i)}</span>
+          <div style="flex:1">
+            <div style="font-family:'Bebas Neue',sans-serif;font-size:18px;color:#fff;letter-spacing:1.5px;line-height:1">${name}</div>
+            <div style="font-size:11px;color:#888">👤 ${t.owner}</div>
+          </div>
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:#7bff9e">${fmt(total)}</div>
+        </div>
+        ${roster}
+      </div>`;
+    }).join('')}
+  </div>`;
+  el.innerHTML=strip+cards;
+}
+
+function renderPlayers(){
+  const allPlayers=[];
+  TEAMS_DEF.forEach(t=>{
+    const tname=teamNames[t.id]||t.name;
+    t.players.forEach(p=>{ const s=findStats(p.name); const raw=s.runs*100+s.wickets*2000+s.catches*250; allPlayers.push({...p,...s,raw,fantasyTeam:tname}); });
+  });
+  allPlayers.sort((a,b)=>b.raw-a.raw);
+  const rc=i=>i===0?'#FFD700':i===1?'#C0C0C0':i===2?'#cd7f32':'#555';
+  document.getElementById('playerBoard').innerHTML=allPlayers.length===0
+    ?`<tr><td colspan="8" style="text-align:center;padding:40px;color:#444">Loading…</td></tr>`
+    :allPlayers.map((p,i)=>{
+      const dn=p.name.split(' ').map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');
+      return `<tr>
+      <td style="font-family:'Bebas Neue',sans-serif;font-size:18px;color:${rc(i)};padding:8px 10px">${medal(i)}</td>
+      <td style="font-weight:700;color:#f0ece4;padding:8px 10px">${dn}${p.slot==='C'?` <span class="badge" style="background:#FFD700;color:#000">C</span>`:p.slot==='VC'?` <span class="badge" style="background:#b0b0b0;color:#000">VC</span>`:''}</td>
+      <td style="font-size:13px;color:#888;padding:8px 10px">${p.fantasyTeam}</td>
+      <td class="hide-mobile"><span class="badge" style="background:#1a1a2e;color:#aaa">${p.ipl}</span></td>
+      <td class="hide-mobile" style="color:#7ec8e3;font-weight:700">${p.runs}</td>
+      <td class="hide-mobile" style="color:#ff7b7b;font-weight:700">${p.wickets}</td>
+      <td class="hide-mobile" style="color:#7bff9e;font-weight:700">${p.catches}</td>
+      <td class="pts-col" style="font-family:'Bebas Neue',sans-serif;font-size:18px;color:#7bff9e;padding:8px 10px">${fmt(p.raw)}</td>
+    </tr>`;}).join('');
+}
+
+boot();
+</script>
+</body>
+</html>
